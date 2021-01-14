@@ -1,0 +1,95 @@
+
+System design: what is needed basically is appserver and a database.
+convert long url into short url, save it to the db. when short url is given lookup for it in db and give long url.
+
+tinyurl or urlshortner:
+before making assumptions talk to interviewer and clarify about the assumption we are making.
+what is the length of url that is shortened.
+what is the volume of traffic
+is the system single instance or we need to scale it.
+
+Traffic: assuming as 30Million users/ month
+shortener url:  7 characters.
+
+DataCapacity Model:
+longurl: 2kB(2048 characters)
+shorturl: 17Bytes(17 Characters)
+created_at: 7Bytes(7chars)
+expiration_at: 7Bytes
+total: 2.031 KBs per entry in db.
+
+
+for 30M users: 60.7 GB/Month
+=0.7 TB/Year
+3.6 TB/5Year
+
+How much read and write we need for this much data on db.
+this is how we can understand whether we should go for RDBMS or NOSQL , how datamodeling should be.
+
+URL shortening logic
+
+www.gmail.com/DEF345f
+DEF345f is the unique id which is used to locate long url and redirect to it.
+
+
+lets talk about how we can generate 7 digit id.
+
+there are two algos we can use for 7 char random id:
+Base 62 : takes decimal or integer/long input gives base62 output containing  alphanumeric
+MD5 Hash: this also gives base62 output but input is mostly different unique string.
+we can give the long url as input to MD5 but it gives lengthy output more than 7 characters.
+like 20 to 25 chacters output. so as per our requirement we need to take only first 7 characters and use it as unique id for shortened url. so in this case there can be lot of collision. there can be two or many long urls if we hash we might end up getting same unique id for our shortened url causing data corruption in our database.
+so we need to do precautionary check if entry is present in db or not.
+
+
+Base10 we cannot use because it gives only 10^7 combinations=10 million combinaations
+
+
+Base62: A-Z  26+ a-z 26+ 0-9 10 sum upto 62 characters.
+
+using 62 characters we can generate 7 character unique id= 62^7=3.5 Trillion combinations.
+
+
+
+Base62 Convertion code:
+
+s=<0-9A-Za-z>
+hash_str=''
+while deci >0:
+	hash_str=s[deci%62]+hash_str
+	deci/=62
+return hash_str
+
+print(base62_encode(999))
+
+
+RDBMS: ACID
+we can use sharding to scale with RDBMS but we might need to use consistent hashing to balance the traffic and DB queries
+it is pretty hard to scale RDBMS.
+
+we can go for NOSQL:
+it is eventually consistent. we write something it takes somes time to replicate to different nodes but it si highly available and lot easier to scale.
+can keep adding nodes whenever we want to expand our storage.
+
+
+Some problems while inserting into db:
+check and ensure a new short url is already used by another long url.
+if already available then generate another random url.
+this works when there is only one app server and there is no parallel system to write to db.
+
+when there are multiple app servers, all these app servers will share the traffic to convert long url into short url.
+
+if two app servers generate a sample tiny url for different long urls at same time...they both checks in db and db replies it is not available. so both app servers tries to insert mappings into table.
+so what ever long url it is inserted later will be saved to db causing data corruption or as there is unique constraint it fails to insert latter one.
+then latter one need to go back and generate a new small url for inserting into db again.
+
+
+
+
+
+
+
+
+
+
+
