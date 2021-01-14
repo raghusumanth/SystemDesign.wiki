@@ -105,6 +105,31 @@ to make this architecture much simpler, lets introduce one server which we don't
 
 it is a distributed coordination service to manage multiple or distributed host machines. it solves coordination issues between different app servers or hosts by its simple architecture. developer don't need to worry about coordination services.
 
+it keeps list of records who are needed for its coordination.
+when new server joins it is registered and given a unique id and tracks their health status, coordination between servers. it elects who is the leader and knows what are active services and keeps some configurations for all hosts. it has coordination db where each individual servers writes data to zookeeper. that way race condition is solved. with zookeeper we created a no collision guarantee. Now the problem left is what range counters should start. 
+
+zookeeper gives coordination service and also gives configurations for server as and when they are added or removed maintaining sync between servers, 
+
+as apps are added to the system apps will  talk to zookeeper and registers. zK SERVER MEMORY has ranges for counters . servers will ask zK for range of its counter.as there is never possibilty of collision we don't need to check in db we can directly insert data into db that way we get high performance.  As uses access the short url we also need to cache the entry so that servers can easily lookup the entry in cache and give the mapping instead of checking in db.
+
+if cache times out then they can check in db.
+if server goes down then zk will know a sserver went offline so a range will be kept unused so mark that range as used.
+
+what if we need to add a new server then it talks to zK to get configuration , name and unused range.
+
+if a server's count is burndown, all range is used. then it talks to zK to get new Rage.it assigns new range to server. that's how collion is gaurenteed and thats how we get high performance with cache. we can use nosql or dbms but recommended to use NOSQL.
+
+when replication factor and eventual consistency is same then we get consistency of data.
+
+Read more about how to get consistency in noSQL db. 
+
+how many apis u need to design:
+1. createTinyUrl(lurl)
+2. getLongUrl(surl)
+
+in google analytics we can verify performance of the apps.
+
+
 
 
 
