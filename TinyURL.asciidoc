@@ -83,6 +83,31 @@ if two app servers generate a sample tiny url for different long urls at same ti
 so what ever long url it is inserted later will be saved to db causing data corruption or as there is unique constraint it fails to insert latter one.
 then latter one need to go back and generate a new small url for inserting into db again.
 
+so the solution we can use insert if not present or put if absent for safe way of inserting. these are available in RDBMS.  NOSQL does not support it. so for high scalability we need to find even better solution.
+
+Technique2:
+use MD5 Hashing algo for solving this.
+for a long url if it is same always it generates same long hash code which  comprises of alphanumeric
+as we can't use whole thing what we are going to do is we take only first 7 letters. here it is very rare to generate same id for different long urls. but the first 7 digits might be same sometimes in that case it cases collisions. we need to check if it is already present or not. so here also we can't use NOSQL so we need to check affective solution.
+
+So for this to get a full proof solution use a counter. consider counter is thread protected or synchronized. we always get new value for every request. pass counter value to base62 and next request increases and just keep inserting to db.
+
+all app servers should ask the counter service to get its value. here counter is single point of failure.
+we can't scale here also due to multiple reasons
+counter runs out of the value 
+or if counter is down service also goes down
+multiple counters can also be set in different regions taking a different range of values.
+
+if counter goes out of its range who will reset its values?
+
+
+to make this architecture much simpler, lets introduce one server which we don't need to develop it we can use it from appache foundation called apache zookeeper for solving this problem
+
+it is a distributed coordination service to manage multiple or distributed host machines. it solves coordination issues between different app servers or hosts by its simple architecture. developer don't need to worry about coordination services.
+
+
+
+
 
 
 
